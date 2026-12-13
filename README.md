@@ -63,7 +63,7 @@ print(result)  # structured explanation + final diagnosis
 
 ## Repository contents
 
-- [`v2_1_(Final_Production).ipynb`](v2_1_%28Final_Production%29.ipynb) – full training and evaluation notebook (v2.1): data loading and leakage locks, data funnel and train/val split, QLoRA setup and training, evaluation, reasoning audit, and export of the inference module. Notes in the notebook are in Vietnamese.
+- [`v2_1_(Final_Production).ipynb`](v2_1_%28Final_Production%29.ipynb) – full training and evaluation notebook (v2.1): data loading and leakage locks, data funnel and train/val split, QLoRA setup and training, evaluation, reasoning audit, and export of the inference module. Each step is documented in English with its owner; code comments and printed logs are in Vietnamese.
 - [`qlora_inference.py`](qlora_inference.py) – standalone inference module used by the RAG branch.
 
 ## Data note
