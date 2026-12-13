@@ -7,10 +7,19 @@ The system reads a clinical case report (text, and a medical image when there is
 
 ## Results
 
-| Model | Accuracy on 39 real multimodal validation cases |
-| --- | --- |
-| LLaVA-1.5-7B, zero-shot | under 11% |
-| LLaVA-1.5-7B + our QLoRA adapter (v2.1) | **about 74% (29/39)** |
+Validation: 39 real multimodal cases (100% real images, no article overlap with training). Pilot: 16 cases from articles fully locked out of training and validation (7 with images, 9 text-only).
+
+| Model | Validation accuracy | Validation macro-F1 | Pilot accuracy (16 unseen cases) |
+| --- | --- | --- | --- |
+| LLaVA-1.5-7B, zero-shot | 2.6% (1/39) | 0.01 | 18.8% |
+| + our QLoRA adapter (v2.1), raw output | 71.8% (28/39) | 0.69 | – |
+| + QLoRA v2.1 with closed-set fallback | **74.4% (29/39)** | 0.66 | 37.5% |
+
+Notes for reading these numbers:
+- The validation set is imbalanced (22 of 39 cases are tuberculosis), so macro-F1 is the fairer summary; per-class results are in the notebook.
+- Generalisation to unseen, partly text-only cases is still weak (37.5% on the pilot set), and the model leans towards dengue on text-only cases.
+- All results above are **without RAG context** (`use_rag_context = False`). The inference module already accepts retrieved cases through `rag_context`; combining the two branches is the next step.
+- The closed-set fallback raises accuracy but slightly lowers macro-F1, because mean per-token NLL favours longer disease names.
 
 The fine-tuned model also returns a structured explanation before its final answer, which the team audited for format errors, out-of-scope labels, leaked diagnosis terms and self-contradictions.
 
@@ -31,9 +40,9 @@ G --> H[Evaluation<br/>zero-shot vs QLoRA]
 1. **Data curation and label verification.** Case reports come from the open MultiCaRe dataset. Candidate cases were filtered from 943 to 518, and each disease label was checked with an evidence score, with uncertain cases flagged for manual review.
 2. **Label-leakage control.** Diagnosis terms are masked and sentences that give the answer away are dropped, so the model has to reason from symptoms, labs and images.
 3. **Reasoning supervision.** Reference explanations were written in two stages and audited before training.
-4. **QLoRA fine-tuning.** LLaVA-1.5-7B is loaded in 4-bit NF4 (double quantization, fp16 compute). LoRA adapters sit on both the language model and CLIP's attention projections: 42.3M trainable parameters, 0.60% of the model. Training uses loss masking (only the answer tokens count) and modality dropout, and ran on a single NVIDIA L4 GPU.
-5. **Retrieval-augmented generation.** A retrieval corpus of verified cases supplies the most similar past cases as extra context at inference time.
-6. **Evaluation.** Zero-shot and fine-tuned models are compared on the same held-out validation cases, with a fair-prompt zero-shot baseline.
+4. **QLoRA fine-tuning.** LLaVA-1.5-7B is loaded in 4-bit NF4 (double quantization, fp16 compute). LoRA adapters (r = 16, alpha = 32) target the q, k, v, o, gate, up and down projections by name, which covers all seven linear layers of the language model and the q/k/v attention projections of the frozen CLIP vision encoder: 42,336,256 trainable parameters (39,976,960 in the language model + 2,359,296 in CLIP), 0.60% of the model. Training uses loss masking (only the answer tokens count) and modality dropout, and ran on a single NVIDIA L4 GPU.
+5. **Retrieval-augmented generation (separate branch).** A corpus of 1,170 verified cases is embedded with Qwen3-Embedding-0.6B and searched with a FAISS index, excluding articles from the test set. On 10 test queries the top retrieved case had the correct disease in 6 of 10 queries (precision@5 0.36). It is not yet wired into the evaluated model above.
+6. **Evaluation.** The zero-shot baseline is the same base model with the adapter switched off and a fair prompt written for an untuned model; both models use greedy decoding and are compared on the validation set and on the unseen pilot set.
 
 ## Team
 
