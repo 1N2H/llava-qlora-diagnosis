@@ -46,7 +46,7 @@ G --> H[Evaluation<br/>zero-shot vs QLoRA]
 
 ## Team
 
-Built by a team of five at VGU: 
+Built by a team of five at VGU.
 
 - **Nguyen Huu Hieu:** model architecture, QLoRA fine-tuning and the inference module.
 - **Rest of the team:** data curation and label verification, leakage control, reference explanations and audit, RAG retrieval and evaluation.
